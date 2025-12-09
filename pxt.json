@@ -1,5 +1,5 @@
 {
-    "name": "Crossy Roads 3",
+    "name": "Bazaar Breakout",
     "version": "1.1.0",
     "description": "",
     "dependencies": {
@@ -32,7 +32,7 @@
         "test.ts"
     ],
     "targetVersions": {
-        "target": "1.4.37",
+        "target": "2.0.62",
         "targetId": "arcade"
     },
     "supportedTargets": [

@@ -22,7 +22,13 @@ function make_lilypad_water_lane () {
         if (Math.percentChance(50)) {
             tiles.setTileAt(tiles.getTileLocation(col, 0), assets.tile`water`)
         } else {
-            tiles.setTileAt(tiles.getTileLocation(col, 0), [assets.tile`lilypad_up`, assets.tile`lilypad_down`, assets.tile`lilypad_left`, assets.tile`lilypad_right`]._pickRandom())
+            tiles.setTileAt(tiles.getTileLocation(col, 0), [
+            assets.tile`lilypad_up`,
+            assets.tile`lilypad_down`,
+            assets.tile`lilypad_left`,
+            assets.tile`lilypad_right`,
+            assets.tile`lily`
+            ]._pickRandom())
         }
     }
 }
@@ -111,9 +117,11 @@ function make_grass_lane () {
             sprites.builtin.forestTiles0,
             sprites.builtin.forestTiles0,
             sprites.builtin.forestTiles0,
-            sprites.builtin.forestTiles0,
-            sprites.castle.rock0,
-            sprites.castle.rock1
+            assets.tile`stall`,
+            assets.tile`stall`,
+            sprites.castle.rock1,
+            assets.tile`cow_tile`,
+            assets.tile`cow_tile`
             ]._pickRandom())
             tiles.setWallAt(tiles.getTileLocation(col + 1, 0), true)
         }
@@ -296,7 +304,7 @@ function animate_chicken () {
     character.runFrames(
     sprite_player,
     assets.animation`chicken_hopping_right0`,
-    50,
+    100,
     character.rule(Predicate.MovingRight)
     )
 }
@@ -371,7 +379,7 @@ function show_confirm_menu (yes_option: string, no_option: string) {
     return blockMenu.selectedMenuIndex() == 1
 }
 function make_images () {
-    image_title_screen = blockObject.getImageProperty(make_multi_language_image(assets.image`title_screen`, assets.image`title_screen_chinese`, assets.image`title_screen_spanish`), image_lang)
+    image_title_screen = blockObject.getImageProperty(make_multi_language_image(assets.image`title_screen2`, assets.image`title_screen`, assets.image`title_screen_spanish`), image_lang)
     image_play_button = blockObject.getImageProperty(make_multi_language_image(assets.image`play_button`, assets.image`play_button_chinese`, assets.image`play_button_spanish`), image_lang)
     image_play_button_highlighted = blockObject.getImageProperty(make_multi_language_image(assets.image`play_button_highlighted`, assets.image`play_button_highlighted_chinese`, assets.image`play_button_highlighted_spanish`), image_lang)
     image_settings_button = blockObject.getImageProperty(make_multi_language_image(assets.image`settings_button`, assets.image`settings_button_chinese`, assets.image`settings_button_spanish`), image_lang)
@@ -542,9 +550,9 @@ sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, function (sprite, otherSp
 })
 let random_note = 0
 let sprite_log: Sprite = null
-let sprite_car: Sprite = null
 let sprite_train: Sprite = null
 let sprite_light: Sprite = null
+let sprite_car: Sprite = null
 let sprite_eagle: Sprite = null
 let row_invert = 0
 let sprite_shadow: Sprite = null
@@ -700,7 +708,12 @@ timer.background(function () {
                 blockMenu.closeMenu()
             } else if (blockMenu.selectedMenuIndex() == 5) {
                 blockMenu.closeMenu()
-                blockMenu.showMenu([get_text("     Select language", "   选择一种语言", "   Selecionar lenguage"), get_text("English", "英文", "Ingles"), get_text("Chinese", "中文", "Chino"), get_text("Spanish", "西班牙语", "Español")], MenuStyle.List, MenuLocation.FullScreen)
+                blockMenu.showMenu([
+                get_text("     Select language", "   选择一种语言", "   Selecionar lenguage"),
+                get_text("English", "英文", "Ingles"),
+                get_text("Chinese", "中文", "Chino"),
+                get_text("Spanish", "西班牙语", "Español")
+                ], MenuStyle.List, MenuLocation.FullScreen)
                 blockMenu.setControlsEnabled(true)
                 wait_for_select()
                 blockMenu.setControlsEnabled(false)
@@ -749,6 +762,47 @@ game.onUpdate(function () {
     if (blockMenu.isMenuOpen()) {
         if (blockMenu.selectedMenuIndex() == 0) {
             blockMenu.setSelectedIndex(1)
+        }
+    }
+})
+game.onUpdateInterval(1000, function () {
+    if (Math.percentChance(50)) {
+        if (tiles.getTilesByType(assets.tile`road_right`).length > 0) {
+            sprite_car = sprites.create([
+            assets.image`red_right_facing_car`,
+            assets.image`blue_right_facing_car`,
+            assets.image`pink_right_facing_car`,
+            assets.image`autoR`
+            ]._pickRandom(), SpriteKind.Enemy)
+            tiles.placeOnRandomTile(sprite_car, assets.tile`road_right`)
+            sprite_car.vx = 50
+            sprite_car.right = 0
+            sprite_car.setFlag(SpriteFlag.GhostThroughWalls, true)
+            timer.after(250, function () {
+                sprite_car.setFlag(SpriteFlag.AutoDestroy, true)
+            })
+            if (shadows) {
+                make_shadow(sprite_car, assets.image`car_shadow`)
+            }
+        }
+    } else {
+        if (tiles.getTilesByType(assets.tile`road_left`).length > 0) {
+            sprite_car = sprites.create([
+            assets.image`red_left_facing_car`,
+            assets.image`blue_left_facing_car`,
+            assets.image`pink_left_facing_car`,
+            assets.image`autoL`
+            ]._pickRandom(), SpriteKind.Enemy)
+            tiles.placeOnRandomTile(sprite_car, assets.tile`road_left`)
+            sprite_car.vx = -50
+            sprite_car.left = tiles.tilemapColumns() * tiles.tileWidth()
+            sprite_car.setFlag(SpriteFlag.GhostThroughWalls, true)
+            timer.after(250, function () {
+                sprite_car.setFlag(SpriteFlag.AutoDestroy, true)
+            })
+            if (shadows) {
+                make_shadow(sprite_car, assets.image`car_shadow`)
+            }
         }
     }
 })
@@ -824,37 +878,6 @@ forever(function () {
 })
 game.onUpdateInterval(500, function () {
     if (Math.percentChance(50)) {
-        if (tiles.getTilesByType(assets.tile`road_right`).length > 0) {
-            sprite_car = sprites.create([assets.image`red_right_facing_car`, assets.image`blue_right_facing_car`, assets.image`pink_right_facing_car`]._pickRandom(), SpriteKind.Enemy)
-            tiles.placeOnRandomTile(sprite_car, assets.tile`road_right`)
-            sprite_car.vx = 50
-            sprite_car.right = 0
-            sprite_car.setFlag(SpriteFlag.GhostThroughWalls, true)
-            timer.after(250, function () {
-                sprite_car.setFlag(SpriteFlag.AutoDestroy, true)
-            })
-            if (shadows) {
-                make_shadow(sprite_car, assets.image`car_shadow`)
-            }
-        }
-    } else {
-        if (tiles.getTilesByType(assets.tile`road_left`).length > 0) {
-            sprite_car = sprites.create([assets.image`red_left_facing_car`, assets.image`blue_left_facing_car`, assets.image`pink_left_facing_car`]._pickRandom(), SpriteKind.Enemy)
-            tiles.placeOnRandomTile(sprite_car, assets.tile`road_left`)
-            sprite_car.vx = -50
-            sprite_car.left = tiles.tilemapColumns() * tiles.tileWidth()
-            sprite_car.setFlag(SpriteFlag.GhostThroughWalls, true)
-            timer.after(250, function () {
-                sprite_car.setFlag(SpriteFlag.AutoDestroy, true)
-            })
-            if (shadows) {
-                make_shadow(sprite_car, assets.image`car_shadow`)
-            }
-        }
-    }
-})
-game.onUpdateInterval(500, function () {
-    if (Math.percentChance(50)) {
         if (tiles.getTilesByType(assets.tile`water_right`).length > 0) {
             sprite_log = sprites.create(assets.image`log`, SpriteKind.Log)
             tiles.placeOnRandomTile(sprite_log, assets.tile`water_right`)
@@ -881,7 +904,13 @@ game.onUpdateInterval(500, function () {
 game.onUpdateInterval(500, function () {
     if (Math.percentChance(sprites.allOfKind(SpriteKind.Enemy).length)) {
         timer.background(function () {
-            random_note = [554, 208, 277, 139, 659]._pickRandom()
+            random_note = [
+            554,
+            208,
+            277,
+            139,
+            659
+            ]._pickRandom()
             for (let index = 0; index < randint(1, 3); index++) {
                 music.playTone(random_note, music.beat(BeatFraction.Half))
                 music.rest(music.beat(BeatFraction.Sixteenth))
